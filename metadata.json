@@ -1,0 +1,8 @@
+{
+  "name": "PulseNEET",
+  "description": "Gamified NEET UG preparation workspace with real-time study dopamine rewards, focus sprints, mock score analytics, MCQ drills, and NCERT & lecture mastery tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

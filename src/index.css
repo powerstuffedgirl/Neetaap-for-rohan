@@ -1,0 +1,170 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --bg: #f8f7f4;
+  --ink: #111113;
+  --accent: #ff3e00;
+}
+
+.dark {
+  --bg: #111113;
+  --ink: #f8f7f4;
+  --accent: #ff551f;
+}
+
+::selection {
+  background: var(--accent);
+  color: #f8f7f4;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Variation 1: Crisp architectural Swiss editorial surface */
+.ed-card {
+  border: 1.5px solid #111113;
+  background-color: #f8f7f4;
+}
+
+.dark .ed-card {
+  border: 1.5px solid #35353c;
+  background-color: #18181b;
+}
+
+/* Inverted solid-ink feature card */
+.ed-card-inverted {
+  border: 1.5px solid #111113;
+  background-color: #111113;
+  color: #f8f7f4;
+}
+
+.dark .ed-card-inverted {
+  border: 1.5px solid #52525b;
+  background-color: #09090b;
+  color: #f8f7f4;
+}
+
+/* Editorial kicker label */
+.ed-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #5c5c63;
+}
+
+.dark .ed-label {
+  color: #a1a1aa;
+}
+
+/* Giant architectural Syne metric */
+.ed-big-stat {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary & Secondary flat Swiss buttons */
+.ed-btn {
+  border: 1.5px solid #111113;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ed-btn:hover:not(:disabled) {
+  background-color: #111113;
+  color: #f8f7f4;
+}
+
+.dark .ed-btn {
+  border-color: #52525b;
+}
+
+.dark .ed-btn:hover:not(:disabled) {
+  border-color: #f8f7f4;
+  background-color: #f8f7f4;
+  color: #111113;
+}
+
+.ed-btn-primary {
+  border: 1.5px solid #111113;
+  background-color: #111113;
+  color: #f8f7f4;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ed-btn-primary:hover:not(:disabled) {
+  border-color: #ff3e00;
+  background-color: #ff3e00;
+  color: #f8f7f4;
+}
+
+.dark .ed-btn-primary {
+  border-color: #f8f7f4;
+  background-color: #f8f7f4;
+  color: #111113;
+}
+
+.dark .ed-btn-primary:hover:not(:disabled) {
+  border-color: #ff551f;
+  background-color: #ff551f;
+  color: #f8f7f4;
+}
+
+.ed-btn-accent {
+  border: 1.5px solid #ff3e00;
+  background-color: #ff3e00;
+  color: #f8f7f4;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ed-btn-accent:hover:not(:disabled) {
+  border-color: #d93400;
+  background-color: #d93400;
+}
+
+/* Architectural hairline progress track */
+.ed-track {
+  border: 1px solid #111113;
+  background-color: transparent;
+}
+
+.dark .ed-track {
+  border-color: #3f3f46;
+  background-color: #09090b;
+}
