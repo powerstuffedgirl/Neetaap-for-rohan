@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Moon,
   Play,
+  RotateCcw,
   Sun,
   Timer,
   Volume2,
@@ -16,7 +17,10 @@ import {
 import { CommandCenter } from './components/CommandCenter';
 import { DopamineOverlay } from './components/DopamineOverlay';
 import { FocusArena } from './components/FocusArena';
+import { NeetCountdownBar } from './components/NeetCountdownBar';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { QuestionMockLab } from './components/QuestionMockLab';
+import { ResetDataModal } from './components/ResetDataModal';
 import { RewardsVault } from './components/RewardsVault';
 import { SyllabusTracker } from './components/SyllabusTracker';
 import { INITIAL_STATE } from './data/seedData';
@@ -37,7 +41,9 @@ import {
   claimQuestReward,
   computeMockStats,
   computeXpReward,
+  createZeroedState,
   getRankInfo,
+  NEET_EXAM_DATE_ISO,
 } from './utils/gamification';
 import { playLevelUpFanfare, playMicroHit, playQuestComplete } from './utils/sound';
 
@@ -60,6 +66,7 @@ function loadInitialState(): AppState {
     return {
       ...INITIAL_STATE,
       ...parsed,
+      examDate: NEET_EXAM_DATE_ISO,
       quests: Array.isArray(parsed.quests) ? parsed.quests : INITIAL_STATE.quests,
       chapters: Array.isArray(parsed.chapters) ? parsed.chapters : INITIAL_STATE.chapters,
       mocks: Array.isArray(parsed.mocks) ? parsed.mocks : INITIAL_STATE.mocks,
@@ -86,6 +93,7 @@ export default function App() {
   const [levelUpBanner, setLevelUpBanner] = useState<{ level: number; rankTitle: string } | null>(
     null
   );
+  const [showResetModal, setShowResetModal] = useState(false);
   const burstTimersRef = useRef<number[]>([]);
 
   // Persist to localStorage
@@ -552,6 +560,19 @@ export default function App() {
     }));
   }, []);
 
+  const handleConfirmReset = useCallback(() => {
+    setState((prev) => createZeroedState(prev));
+    setLevelUpBanner(null);
+    setShowResetModal(false);
+    pushBurst({
+      label: 'All Data Reset to 0',
+      subtitle: 'Fresh start ready for NEET 2027',
+      xp: 0,
+      coins: 0,
+      multiplier: 1,
+    });
+  }, [pushBurst]);
+
   const rank = getRankInfo(state.totalXp);
   const currentNav = NAV_ITEMS.find((item) => item.id === activeTab) ?? NAV_ITEMS[0];
 
@@ -563,6 +584,12 @@ export default function App() {
         levelUpBanner={levelUpBanner}
         onDismissLevelUp={() => setLevelUpBanner(null)}
       />
+      <ResetDataModal
+        open={showResetModal}
+        onCancel={() => setShowResetModal(false)}
+        onConfirm={handleConfirmReset}
+      />
+      <OfflineIndicator />
 
       <div className="flex min-h-screen">
         {/* Desktop Sidebar — Variation 1 Architectural 280px Rail */}
@@ -607,9 +634,19 @@ export default function App() {
             </nav>
           </div>
 
-          {/* Sidebar Footer: Live Aspirant Session Summary */}
-          <div className="border-t-[1.5px] border-[#111113] pt-5 dark:border-[#35353C]">
-            <div className="ed-label">User Session</div>
+          {/* Sidebar Footer: Install App, Reset & Live Aspirant Session Summary */}
+          <div className="flex flex-col gap-3">
+            <PWAInstallButton variant="sidebar" />
+            <button
+              type="button"
+              onClick={() => setShowResetModal(true)}
+              className="ed-btn flex w-full items-center justify-center gap-2 px-3 py-2 text-[11px] text-[#5C5C63] hover:border-[#FF3E00] hover:text-[#FF3E00] dark:text-zinc-400 dark:hover:text-[#FF551F] whitespace-nowrap"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Reset Data to 0</span>
+            </button>
+            <div className="mt-1 border-t-[1.5px] border-[#111113] pt-5 dark:border-[#35353C]">
+              <div className="ed-label">User Session</div>
             <div className="mt-1.5 flex items-baseline justify-between font-mono text-xs font-bold uppercase">
               <span>Lv.{rank.level}</span>
               <span
@@ -638,80 +675,94 @@ export default function App() {
                 {state.coins}
               </span>
             </div>
+            </div>
           </div>
         </aside>
 
         {/* Main Workspace Viewport */}
         <div className="flex min-w-0 flex-1 flex-col pb-16 lg:pb-0">
-          {/* Editorial Top Bar */}
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b-2 border-[#111113] bg-[#F8F7F4] px-3.5 py-3 sm:px-6 lg:px-10 lg:py-5 dark:border-[#35353C] dark:bg-[#111113]">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="font-display text-sm leading-[0.88] font-extrabold tracking-[-0.06em] text-[#111113] uppercase lg:hidden dark:text-[#F8F7F4] shrink-0">
-                PULSE
-                <br />
-                NEET
-              </span>
-              <div className="hidden lg:block">
-                <div className="ed-label">NEET UG Dashboard</div>
-                <div className="mt-0.5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#111113] dark:text-[#F8F7F4]">
-                  {currentNav.label}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-              <div className="hidden text-right md:block">
-                <div className="ed-label">Target Score</div>
-                <div className="font-mono text-sm font-bold tabular-nums text-[#111113] dark:text-[#F8F7F4]">
-                  {state.targetScore} / 720
+          {/* Sticky Top Stack: NEET Countdown Bar + Editorial Top Bar */}
+          <div className="sticky top-0 z-30">
+            <NeetCountdownBar examDate={state.examDate} />
+            <header className="flex items-center justify-between gap-2 border-b-2 border-[#111113] bg-[#F8F7F4] px-3 py-2.5 sm:px-6 lg:px-10 lg:py-4 dark:border-[#35353C] dark:bg-[#111113]">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="font-display text-sm leading-[0.88] font-extrabold tracking-[-0.06em] text-[#111113] uppercase lg:hidden dark:text-[#F8F7F4] shrink-0">
+                  PULSE
+                  <br />
+                  NEET
+                </span>
+                <div className="hidden lg:block">
+                  <div className="ed-label">NEET UG Dashboard</div>
+                  <div className="mt-0.5 font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#111113] dark:text-[#F8F7F4]">
+                    {currentNav.label}
+                  </div>
                 </div>
               </div>
 
-              <span
-                data-testid="topbar-xp"
-                className="hidden border-l border-[#111113]/25 pl-4 font-mono text-xs font-bold tabular-nums text-[#45454C] sm:inline dark:border-zinc-700 dark:text-zinc-300"
-              >
-                {state.totalXp} XP · {state.coins} Coins
-              </span>
+              <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
+                <div className="hidden text-right md:block">
+                  <div className="ed-label">Target Score</div>
+                  <div className="font-mono text-sm font-bold tabular-nums text-[#111113] dark:text-[#F8F7F4]">
+                    {state.targetScore} / 720
+                  </div>
+                </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
-                }
-                aria-label={state.soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-                className="ed-btn p-1.5 sm:p-2 text-[#111113] dark:text-[#F8F7F4]"
-              >
-                {state.soundEnabled ? (
-                  <Volume2 className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <VolumeX className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
+                <span
+                  data-testid="topbar-xp"
+                  className="hidden border-l border-[#111113]/25 pl-4 font-mono text-xs font-bold tabular-nums text-[#45454C] sm:inline dark:border-zinc-700 dark:text-zinc-300"
+                >
+                  {state.totalXp} XP · {state.coins} Coins
+                </span>
 
-              <button
-                type="button"
-                onClick={() => setState((prev) => ({ ...prev, darkMode: !prev.darkMode }))}
-                aria-label={state.darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="ed-btn p-1.5 sm:p-2 text-[#111113] dark:text-[#F8F7F4]"
-              >
-                {state.darkMode ? (
-                  <Sun className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Moon className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowResetModal(true)}
+                  aria-label="Reset all data to zero"
+                  title="Reset all data to 0"
+                  className="ed-btn p-1.5 text-[#5C5C63] hover:border-[#FF3E00] hover:text-[#FF3E00] lg:hidden dark:text-zinc-300"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setActiveTab('focus')}
-                className="ed-btn-primary inline-flex items-center gap-1.5 px-2.5 py-2 text-[10px] sm:px-4 sm:text-xs whitespace-nowrap shrink-0"
-              >
-                <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" aria-hidden="true" />
-                Start Sprint
-              </button>
-            </div>
-          </header>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setState((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
+                  }
+                  aria-label={state.soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+                  className="ed-btn p-1.5 sm:p-2 text-[#111113] dark:text-[#F8F7F4]"
+                >
+                  {state.soundEnabled ? (
+                    <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setState((prev) => ({ ...prev, darkMode: !prev.darkMode }))}
+                  aria-label={state.darkMode ? 'Switch to light theme' : 'Switch to dark theme'}
+                  className="ed-btn p-1.5 sm:p-2 text-[#111113] dark:text-[#F8F7F4]"
+                >
+                  {state.darkMode ? (
+                    <Sun className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('focus')}
+                  className="ed-btn-primary inline-flex items-center gap-1.5 px-2.5 py-2 text-[10px] sm:px-4 sm:text-xs whitespace-nowrap shrink-0"
+                >
+                  <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" aria-hidden="true" />
+                  Start Sprint
+                </button>
+              </div>
+            </header>
+          </div>
 
           <main className="mx-auto w-full max-w-[1220px] flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
             {activeTab === 'overview' && (

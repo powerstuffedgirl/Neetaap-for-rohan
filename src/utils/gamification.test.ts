@@ -4,11 +4,13 @@ import {
   advanceQuests,
   calculateChapterMastery,
   calculateMockTotals,
+  calculateNeetCountdown,
   calculateNeetScore,
   calculateSubjectReadiness,
   claimQuestReward,
   computeMockStats,
   computeXpReward,
+  createZeroedState,
   formatTimerSeconds,
   getComboMultiplier,
   getRankInfo,
@@ -105,4 +107,52 @@ test('Timer formatter formats mm:ss with leading zeros', () => {
   assert.equal(formatTimerSeconds(0), '00:00');
   assert.equal(formatTimerSeconds(65), '01:05');
   assert.equal(formatTimerSeconds(1500), '25:00');
+});
+
+test('NEET countdown calculates exact calendar days to 2 May 2027', () => {
+  const fromDec5 = calculateNeetCountdown('2027-05-02', new Date(2026, 11, 5, 23, 45));
+  assert.equal(fromDec5.daysLeft, 148);
+  assert.equal(fromDec5.weeksLeft, 21);
+  assert.equal(fromDec5.remainingDaysAfterWeeks, 1);
+  assert.equal(fromDec5.formattedDate, '2 MAY 2027');
+  assert.equal(fromDec5.isExamDay, false);
+  assert.equal(fromDec5.isPast, false);
+
+  const onExamDay = calculateNeetCountdown('2027-05-02', new Date(2027, 4, 2, 8, 0));
+  assert.equal(onExamDay.daysLeft, 0);
+  assert.equal(onExamDay.isExamDay, true);
+  assert.equal(onExamDay.progressPercent, 100);
+
+  const afterExam = calculateNeetCountdown('2027-05-02', new Date(2027, 4, 10));
+  assert.equal(afterExam.daysLeft, 0);
+  assert.equal(afterExam.isPast, true);
+});
+
+test('createZeroedState resets all progress counters, chapters, mocks, and logs to zero', () => {
+  const zeroed = createZeroedState(INITIAL_STATE);
+
+  assert.equal(zeroed.totalXp, 0);
+  assert.equal(zeroed.coins, 0);
+  assert.equal(zeroed.streakDays, 0);
+  assert.equal(zeroed.comboCount, 0);
+  assert.equal(zeroed.todayMinutes, 0);
+  assert.equal(zeroed.todayMcqs, 0);
+  assert.equal(zeroed.todayNcertPages, 0);
+  assert.equal(zeroed.todayLectures, 0);
+  assert.equal(zeroed.mocks.length, 0);
+  assert.equal(zeroed.activities.length, 0);
+  assert.equal(zeroed.redemptions.length, 0);
+  assert.equal(calculateSubjectReadiness(zeroed.chapters, 'Biology'), 0);
+  assert.equal(calculateSubjectReadiness(zeroed.chapters, 'Chemistry'), 0);
+  assert.equal(calculateSubjectReadiness(zeroed.chapters, 'Physics'), 0);
+  assert.equal(
+    zeroed.quests.every((q) => q.progress === 0 && !q.claimed),
+    true
+  );
+  assert.equal(
+    zeroed.weeklyLog.every((d) => d.minutes === 0 && d.mcqs === 0),
+    true
+  );
+  assert.equal(zeroed.rewards.length, INITIAL_STATE.rewards.length);
+  assert.equal(zeroed.examDate, '2027-05-02');
 });

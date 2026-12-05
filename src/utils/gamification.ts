@@ -1,4 +1,5 @@
 import type {
+  AppState,
   DailyQuest,
   MockSubjectScore,
   MockTestEntry,
@@ -281,3 +282,105 @@ export function formatTimerSeconds(totalSeconds: number): string {
   const secs = clamped % 60;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
+
+export const NEET_EXAM_DATE_ISO = '2027-05-02';
+const PREP_WINDOW_DAYS = 730;
+
+export interface NeetCountdownInfo {
+  daysLeft: number;
+  weeksLeft: number;
+  remainingDaysAfterWeeks: number;
+  progressPercent: number;
+  isExamDay: boolean;
+  isPast: boolean;
+  formattedDate: string;
+}
+
+export function calculateNeetCountdown(
+  examDateIso: string = NEET_EXAM_DATE_ISO,
+  referenceDate: Date = new Date()
+): NeetCountdownInfo {
+  const [yearStr, monthStr, dayStr] = examDateIso.split('-');
+  const year = Number(yearStr) || 2027;
+  const month = (Number(monthStr) || 5) - 1;
+  const day = Number(dayStr) || 2;
+
+  const todayUtc = Date.UTC(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+  const examUtc = Date.UTC(year, month, day);
+  const rawDiffDays = Math.round((examUtc - todayUtc) / (1000 * 60 * 60 * 24));
+  const daysLeft = Math.max(0, rawDiffDays);
+  const weeksLeft = Math.floor(daysLeft / 7);
+  const remainingDaysAfterWeeks = daysLeft % 7;
+
+  const progressPercent = Math.max(
+    0,
+    Math.min(100, Math.round(((PREP_WINDOW_DAYS - daysLeft) / PREP_WINDOW_DAYS) * 100))
+  );
+
+  const monthNames = [
+    'JAN',
+    'FEB',
+    'MAR',
+    'APR',
+    'MAY',
+    'JUN',
+    'JUL',
+    'AUG',
+    'SEP',
+    'OCT',
+    'NOV',
+    'DEC',
+  ];
+  const formattedDate = `${day} ${monthNames[month] ?? 'MAY'} ${year}`;
+
+  return {
+    daysLeft,
+    weeksLeft,
+    remainingDaysAfterWeeks,
+    progressPercent,
+    isExamDay: rawDiffDays === 0,
+    isPast: rawDiffDays < 0,
+    formattedDate,
+  };
+}
+
+export function createZeroedState(current: AppState): AppState {
+  return {
+    ...current,
+    examDate: NEET_EXAM_DATE_ISO,
+    totalXp: 0,
+    coins: 0,
+    streakDays: 0,
+    comboCount: 0,
+    todayMinutes: 0,
+    todayMcqs: 0,
+    todayNcertPages: 0,
+    todayLectures: 0,
+    quests: current.quests.map((q) => ({
+      ...q,
+      progress: 0,
+      claimed: false,
+    })),
+    chapters: current.chapters.map((ch) => ({
+      ...ch,
+      lecturesDone: 0,
+      ncertReads: 0,
+      notesRevisions: 0,
+      mcqsSolved: 0,
+      lastStudied: 'Not started',
+    })),
+    mocks: [],
+    activities: [],
+    redemptions: [],
+    weeklyLog: current.weeklyLog.map((d) => ({
+      ...d,
+      minutes: 0,
+      mcqs: 0,
+    })),
+  };
+}
+

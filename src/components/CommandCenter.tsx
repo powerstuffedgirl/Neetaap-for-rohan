@@ -8,7 +8,9 @@ import {
   Zap,
 } from 'lucide-react';
 import type { AppState, NavTab, Subject } from '../types/neet';
+import { PWAInstallButton } from './PWAInstallButton';
 import {
+  calculateNeetCountdown,
   calculateSubjectReadiness,
   computeMockStats,
   getComboLabel,
@@ -45,13 +47,7 @@ export function CommandCenter({
   const comboLabel = getComboLabel(state.comboCount);
   const mockStats = computeMockStats(state.mocks);
 
-  const daysToNeet = Math.max(
-    1,
-    Math.ceil(
-      (new Date(state.examDate).getTime() - new Date('2026-12-04').getTime()) /
-        (1000 * 60 * 60 * 24)
-    )
-  );
+  const daysToNeet = calculateNeetCountdown(state.examDate).daysLeft;
 
   const maxWeeklyMinutes = Math.max(
     state.dailyMinutesGoal,
@@ -204,6 +200,9 @@ export function CommandCenter({
               Practice MCQs
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
+            <div className="lg:hidden">
+              <PWAInstallButton variant="inline" />
+            </div>
           </div>
         </div>
       </section>
@@ -457,7 +456,10 @@ export function CommandCenter({
 
         <div className="mt-6 grid grid-cols-7 items-end gap-3 pt-2">
           {state.weeklyLog.map((day) => {
-            const heightPct = Math.max(10, Math.round((day.minutes / maxWeeklyMinutes) * 100));
+            const heightPct =
+              day.minutes === 0
+                ? 0
+                : Math.max(8, Math.round((day.minutes / maxWeeklyMinutes) * 100));
             const isToday = day.dateLabel === 'Today';
             return (
               <div key={day.dateLabel} className="flex flex-col items-center gap-2">
